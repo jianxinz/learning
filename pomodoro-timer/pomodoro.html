@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>番茄钟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .timer-display {
+            font-size: 80px;
+            font-weight: bold;
+            text-align: center;
+            color: #667eea;
+            margin: 30px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mode-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            padding: 8px 16px;
+            font-size: 14px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .timer-display.paused {
+            color: #999;
+        }
+
+        .timer-display.completed {
+            color: #4caf50;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-start {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-start:hover {
+            background: #5568d3;
+        }
+
+        .btn-pause {
+            background: #ffa726;
+            color: white;
+        }
+
+        .btn-pause:hover {
+            background: #fb8c00;
+        }
+
+        .btn-reset {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-reset:hover {
+            background: #d0d0d0;
+        }
+
+        .stats {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stats h2 {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .stats-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .tasks-section {
+            border-top: 2px solid #f0f0f0;
+            padding-top: 20px;
+        }
+
+        .tasks-section h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .task-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .task-input input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .task-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-add {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+        }
+
+        .task-list {
+            list-style: none;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: #f9f9f9;
+        }
+
+        .task-item.completed {
+            background: #e8f5e9;
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            margin-right: 12px;
+            cursor: pointer;
+        }
+
+        .task-text {
+            flex: 1;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .task-delete {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-size: 20px;
+            padding: 0;
+        }
+
+        .task-delete:hover {
+            color: #f44336;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍅 番茄钟</h1>
+
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="setMode(10)">短 10分钟</button>
+            <button class="mode-btn" onclick="setMode(15)">中 15分钟</button>
+            <button class="mode-btn" onclick="setMode(20)">长 20分钟</button>
+        </div>
+
+        <div class="timer-display" id="timerDisplay">10:00</div>
+
+        <div class="controls">
+            <button class="btn-start" id="btnStart" onclick="startTimer()">开始</button>
+            <button class="btn-pause hidden" id="btnPause" onclick="pauseTimer()">暂停</button>
+            <button class="btn-reset" id="btnReset" onclick="resetTimer()">重置</button>
+        </div>
+
+        <div class="stats">
+            <h2>今日完成</h2>
+            <div class="stats-value" id="pomodoroCount">0</div>
+        </div>
+
+        <div class="tasks-section">
+            <h2>任务列表</h2>
+            <div class="task-input">
+                <input type="text" id="taskInput" placeholder="输入任务...">
+                <button class="btn-add" onclick="addTask()">添加</button>
+            </div>
+            <ul class="task-list" id="taskList"></ul>
+        </div>
+    </div>
+
+    <script>
+        const TIME_MODES = {
+            short: 10 * 60,
+            medium: 15 * 60,
+            long: 20 * 60
+        };
+        let currentMode = 'short';
+        let timeLeft = TIME_MODES.short;
+        let timerInterval = null;
+        let isPaused = false;
+        let completedCount = 0;
+
+        const timerDisplay = document.getElementById('timerDisplay');
+        const btnStart = document.getElementById('btnStart');
+        const btnPause = document.getElementById('btnPause');
+        const pomodoroCount = document.getElementById('pomodoroCount');
+        const taskInput = document.getElementById('taskInput');
+        const taskList = document.getElementById('taskList');
+
+        function setMode(minutes) {
+            if (timerInterval) {
+                return;
+            }
+
+            const modeMap = { 10: 'short', 15: 'medium', 20: 'long' };
+            currentMode = modeMap[minutes];
+            timeLeft = TIME_MODES[currentMode];
+
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            updateDisplay();
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateDisplay() {
+            timerDisplay.textContent = formatTime(timeLeft);
+        }
+
+        function startTimer() {
+            if (isPaused) {
+                isPaused = false;
+                timerDisplay.classList.remove('paused');
+            }
+            btnStart.classList.add('hidden');
+            btnPause.classList.remove('hidden');
+            timerDisplay.classList.remove('paused', 'completed');
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    completedCount++;
+                    pomodoroCount.textContent = completedCount;
+                    timerDisplay.classList.add('completed');
+                    timerDisplay.textContent = '完成!';
+                    btnStart.classList.remove('hidden');
+                    btnPause.classList.add('hidden');
+                    alert('番茄钟完成！休息一下吧~');
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            isPaused = true;
+            timerDisplay.classList.add('paused');
+            btnStart.classList.remove('hidden');
+            btnStart.textContent = '继续';
+            btnPause.classList.add('hidden');
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timeLeft = TIME_MODES[currentMode];
+            isPaused = false;
+            updateDisplay();
+            timerDisplay.classList.remove('paused', 'completed');
+            btnStart.classList.remove('hidden');
+            btnStart.textContent = '开始';
+            btnPause.classList.add('hidden');
+        }
+
+        function addTask() {
+            const text = taskInput.value.trim();
+            if (!text) return;
+
+            const li = document.createElement('li');
+            li.className = 'task-item';
+            li.innerHTML = `
+                <input type="checkbox" class="task-checkbox" onchange="toggleTask(this)">
+                <span class="task-text">${escapeHtml(text)}</span>
+                <button class="task-delete" onclick="deleteTask(this)">&times;</button>
+            `;
+            taskList.appendChild(li);
+            taskInput.value = '';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function toggleTask(checkbox) {
+            const li = checkbox.closest('.task-item');
+            li.classList.toggle('completed', checkbox.checked);
+        }
+
+        function deleteTask(btn) {
+            const li = btn.closest('.task-item');
+            li.remove();
+        }
+
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        updateDisplay();
+    </script>
+</body>
+</html>
